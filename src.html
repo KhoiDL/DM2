@@ -864,6 +864,66 @@
       box-shadow: 0 4px 10px rgba(15, 76, 129, 0.30);
     }
 
+    .p2-card-actions button.danger-action {
+      background: #FFEBEB;
+      color: #D32F2F;
+      border-color: transparent;
+    }
+
+    .p2-card-actions button.danger-action:hover {
+      background: #FFD6D6;
+    }
+
+    /* Mindmap Drag & Drop */
+    .mm-node.mm-dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+    }
+    .mm-node.mm-drag-over-top {
+      box-shadow: 0 -3px 0 0 #0071e3, 0 4px 12px rgba(0, 113, 227, 0.16);
+    }
+    .mm-node.mm-drag-over-bottom {
+      box-shadow: 0 3px 0 0 #0071e3, 0 4px 12px rgba(0, 113, 227, 0.16);
+    }
+    .mm-node.mm-drag-over-center,
+    .mm-root-node.mm-drag-over-center {
+      border-color: #0071e3 !important;
+      background: rgba(0, 113, 227, 0.06);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
+    }
+    .mm-drop-menu {
+      position: fixed;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px;
+      min-width: 190px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 0, 0, 0.10);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+    .mm-drop-menu button {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .mm-drop-menu button:hover {
+      background: rgba(0, 113, 227, 0.10);
+      color: #0071e3;
+    }
+
     /* Project Detail / NotebookLM Mindmap Panel */
     #view-p2projects .p2-detail-panel {
       display: none;
@@ -4816,20 +4876,34 @@
         </button>
       </div>
 
-      <!-- Quick Filter Bar -->
-      <div class="filter-bar" id="taskFilterBar">
-        <span class="filter-label">Filter:</span>
-        <select id="filterLabel" class="filter-select" onchange="app.applyFilters()">
-          <option value="">All Labels</option>
-        </select>
-        <select id="filterPriority" class="filter-select" onchange="app.applyFilters()">
-          <option value="">All Priorities</option>
-          <option value="Q1">Q1: Urgent & Important</option>
-          <option value="Q2">Q2: Not Urgent & Important</option>
-          <option value="Q3">Q3: Urgent & Not Important</option>
-          <option value="Q4">Q4: Not Urgent & Not Important</option>
-        </select>
-      </div>
+    </div>
+
+    <!-- Quick Filter Bar (outside nav-segmented-control so it stays visible with left sidebar) -->
+    <div class="filter-bar" id="taskFilterBar" style="max-width:1440px;margin:8px auto 0;width:100%;flex-wrap:wrap;gap:8px;align-items:center;">
+      <span class="filter-label">Filter:</span>
+      <select id="filterLabel" class="filter-select" onchange="app.applyFilters()">
+        <option value="">All Labels</option>
+      </select>
+      <select id="filterPriority" class="filter-select" onchange="app.applyFilters()">
+        <option value="">All Priorities</option>
+        <option value="Q1">Q1: Urgent & Important</option>
+        <option value="Q2">Q2: Not Urgent & Important</option>
+        <option value="Q3">Q3: Urgent & Not Important</option>
+        <option value="Q4">Q4: Not Urgent & Not Important</option>
+      </select>
+      <select id="filterProject" class="filter-select" onchange="app.applyFilters()">
+        <option value="">All Projects</option>
+      </select>
+      <select id="filterAssignee" class="filter-select" onchange="app.applyFilters()">
+        <option value="">All Assignees</option>
+      </select>
+      <button type="button" id="btnToggleDelegated" class="btn-sm btn-secondary" onclick="app.toggleShowOthersTasks()" title="Show or hide tasks assigned to others">
+        <span id="toggleDelegatedIcon" style="display:inline-flex;align-items:center;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+        </span>
+        <span id="toggleDelegatedText">Others (0)</span>
+      </button>
+      <button type="button" id="btnClearFilters" class="btn-sm" style="display:none;" onclick="app.clearFilters()">Clear</button>
     </div>
   </header>
 
@@ -5554,7 +5628,8 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Due Date</label>
-              <input type="date" id="taskDueDate" class="form-input" required>
+              <input type="date" id="taskDueDate" class="form-input" required oninput="app.checkTaskProjectDeadlineWarning()" onchange="app.checkTaskProjectDeadlineWarning()">
+              <div id="taskDueDateWarning" style="display:none;margin-top:6px;padding:7px 10px;border-radius:8px;background:#FFEBEB;border:1px solid #FFCDD2;color:#C62828;font-size:11.5px;font-weight:600;"></div>
             </div>
 
             <div class="form-group">
@@ -5680,11 +5755,16 @@
               </div>
             </div>
             <div class="form-group" id="taskDepsGroup" style="position:relative;">
-              <label class="form-label">Depends On <span style="font-size:10px;color:var(--text-tertiary);font-weight:400;">(within same project)</span></label>
+              <label class="form-label">Depends On</label>
               <div class="dep-chips-wrap" id="depsChipsWrap" onclick="document.getElementById('depsSearchInput').focus()">
                 <input type="text" id="depsSearchInput" placeholder="Search tasks…" style="border:none;outline:none;background:none;font-size:12px;min-width:80px;flex:1;" oninput="app.filterDepsOptions(this.value)" onfocus="app.showDepsDropdown()" onblur="app.hideDepsDropdown()">
               </div>
-              <div id="depsDropdown" style="display:none;position:fixed;z-index:9999;background:var(--bg-surface);border:1px solid rgba(0,0,0,0.1);border-radius:12px;box-shadow:var(--shadow-lg);max-height:180px;overflow-y:auto;padding:4px;"></div>
+              <div id="depsDropdown" class="task-link-picker-dropdown"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Assignee</label>
+              <input type="text" id="taskAssignee" list="assigneeSuggestions" class="form-input" placeholder="e.g. Alice, bob@gmail.com">
+              <datalist id="assigneeSuggestions"></datalist>
             </div>
           </div>
 
@@ -6210,7 +6290,9 @@
             RecurringLastCreated: row.recurring_last_created || '',
             ProjectId: row.project_id || null,
             ParentTaskId: row.parent_task_id || null,
-            DependsOn: Array.isArray(row.depends_on) ? row.depends_on : []
+            DependsOn: Array.isArray(row.depends_on) ? row.depends_on : [],
+            Assignee: row.assignee || '',
+            SortOrder: (row.sort_order !== null && row.sort_order !== undefined) ? Number(row.sort_order) : null
           }));
 
           this._resolve({
@@ -6258,7 +6340,9 @@
             recurring_last_created: taskData.RecurringLastCreated || null,
             project_id: taskData.ProjectId || null,
             parent_task_id: taskData.ParentTaskId || null,
-            depends_on: Array.isArray(taskData.DependsOn) ? taskData.DependsOn : []
+            depends_on: Array.isArray(taskData.DependsOn) ? taskData.DependsOn : [],
+            assignee: (taskData.Assignee || '').trim(),
+            sort_order: (taskData.SortOrder !== null && taskData.SortOrder !== undefined) ? Number(taskData.SortOrder) : null
           };
 
           const { error } = await sb.from('tasks').upsert(payload, { onConflict: 'id' });
@@ -6335,6 +6419,7 @@
             Description: r.description || '',
             Color: r.color || '#0071e3',
             Status: r.status || 'Not started',
+            DueDate: r.due_date || '',
             IsArchived: !!r.is_archived,
             CreatedAt: r.created_at || new Date().toISOString(),
             UpdatedAt: r.updated_at || new Date().toISOString()
@@ -6353,6 +6438,7 @@
             description: data.Description || '',
             color: data.Color || '#0071e3',
             status: data.Status || 'Not started',
+            due_date: data.DueDate || null,
             is_archived: !!data.IsArchived,
             updated_at: new Date().toISOString()
           };
@@ -6776,6 +6862,7 @@
           updateAuthUI();
           if (window.app) {
             window.app.loadTasks();
+            window.app.loadP2Projects();
             window.app.loadGoals();
             window.app.loadNotes();
           }
@@ -6797,6 +6884,11 @@
         window.app.tasks = [];
         window.app.goals = [];
         window.app.notes = [];
+        window.app._p2Projects = [];
+        window.app._currentP2ProjectId = null;
+        window.app._p2CollapsedNodes = new Set();
+        window.app._p2AutoArchiving = new Set();
+        if (window.app.closeP2Detail) window.app.closeP2Detail();
         window.app.renderAll();
         window.app.renderGoals();
         window.app.renderNotes();
@@ -6864,6 +6956,7 @@
           if (window.gcalSync) window.gcalSync.loadForCurrentUser(session);
           if (window.app) {
             window.app.loadTasks();
+            window.app.loadP2Projects();
             window.app.loadGoals();
             window.app.loadNotes();
           }
@@ -6884,7 +6977,12 @@
               window.gcalSync.loadForCurrentUser(session);
             }
             if (isNew && window.app) {
+              window.app._p2Projects = [];
+              window.app._currentP2ProjectId = null;
+              window.app._p2CollapsedNodes = new Set();
+              if (window.app.closeP2Detail) window.app.closeP2Detail();
               window.app.loadTasks();
+              window.app.loadP2Projects();
               window.app.loadGoals();
               window.app.loadNotes();
             }
@@ -6892,6 +6990,16 @@
             currentAuthUser = null;
             currentAuthEmail = null;
             if (window.gcalSync) window.gcalSync.resetSession();
+            if (window.app) {
+              window.app.tasks = [];
+              window.app.goals = [];
+              window.app.notes = [];
+              window.app._p2Projects = [];
+              window.app._currentP2ProjectId = null;
+              window.app._p2CollapsedNodes = new Set();
+              if (window.app.closeP2Detail) window.app.closeP2Detail();
+              window.app.renderAll();
+            }
             updateAuthUI();
             openAuthModal();
           }
@@ -7616,6 +7724,9 @@
         this.searchQuery = '';
         this.filterLabel = '';
         this.filterPriority = '';
+        this.filterProject = '';
+        this.filterAssignee = '';
+        this.showOthersTasks = false;
         this.draggedTaskId = null;
         this.userEmail = 'Personal Profile';
         this.sheetName = 'Tasks';
@@ -8139,24 +8250,32 @@
       /**
        * Fetch tasks from GAS backend or LocalStorage fallback
        */
+      loadP2Projects() {
+        if (!this.isGasEnvironment || typeof currentAuthUser === 'undefined' || !currentAuthUser) {
+          this._p2Projects = [];
+          this.renderP2Projects();
+          this.updateFilterDropdowns();
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(pres => {
+            this._p2Projects = (pres && Array.isArray(pres.projects)) ? pres.projects : [];
+            this.renderAll();
+          })
+          .withFailureHandler(() => {
+            this._p2Projects = [];
+            this.renderP2Projects();
+          })
+          .getProjects();
+      }
+
       loadTasks() {
         if (this.isGasEnvironment) {
           google.script.run
             .withSuccessHandler(res => {
               if (res && res.success && Array.isArray(res.tasks)) {
                 this.tasks = this.normalizeLoadedTasks(res.tasks);
-                // Load projects alongside tasks
-                if (!this._p2Projects) {
-                  google.script.run
-                    .withSuccessHandler(pres => {
-                      this._p2Projects = pres.projects || [];
-                      this.renderP2Projects();
-                      this.renderKanban();
-                      this.renderMatrix();
-                    })
-                    .withFailureHandler(() => { this._p2Projects = []; })
-                    .getProjects();
-                }
+                this.loadP2Projects();
                 this.userEmail = res.userEmail || 'My Account';
                 this.sheetName = res.sheetName || 'Tasks';
                 this.saveLocalTasks();
@@ -8370,6 +8489,7 @@
               <span>${total} task${total !== 1 ? 's' : ''}</span>
               <span>·</span>
               <span>${done} done (${pct}%)</span>
+              ${proj.DueDate ? `<span>·</span><span>Due ${escapeHtml(proj.DueDate)}</span>` : ''}
             </div>
             <div class="p2-card-actions">
               <button type="button" class="primary-action" onclick="event.stopPropagation();app.openP2Detail('${proj.ID}')">Open Mindmap</button>
@@ -8425,10 +8545,11 @@
                 </div>
                 <span style="font-size:10px;color:var(--text-tertiary);">Archived</span>
               </div>
-              <div class="p2-card-meta" style="margin-top:6px;">${done}/${total} done</div>
+              <div class="p2-card-meta" style="margin-top:6px;">${done}/${total} done${proj.DueDate ? ` · Due ${escapeHtml(proj.DueDate)}` : ''}</div>
               <div class="p2-card-actions">
-                <button onclick="app.restoreP2Project('${proj.ID}')">Restore</button>
-                <button onclick="app.openP2Detail('${proj.ID}')">View</button>
+                <button type="button" onclick="app.restoreP2Project('${proj.ID}')">Restore</button>
+                <button type="button" onclick="app.openP2Detail('${proj.ID}')">View</button>
+                <button type="button" class="danger-action" onclick="app.deleteP2Project('${proj.ID}')">Delete</button>
               </div>
             `;
             archGrid.appendChild(card);
@@ -8483,6 +8604,15 @@
           if (!childrenMap.has(pid)) childrenMap.set(pid, []);
           childrenMap.get(pid).push(t);
         });
+        // Sort each level: custom SortOrder first, then created_at ascending (top-to-bottom)
+        childrenMap.forEach((arr) => {
+          arr.sort((a, b) => {
+            const sa = (a.SortOrder !== null && a.SortOrder !== undefined) ? a.SortOrder : Number.MAX_SAFE_INTEGER;
+            const sb = (b.SortOrder !== null && b.SortOrder !== undefined) ? b.SortOrder : Number.MAX_SAFE_INTEGER;
+            if (sa !== sb) return sa - sb;
+            return new Date(a.CreatedAt || 0).getTime() - new Date(b.CreatedAt || 0).getTime();
+          });
+        });
 
         const countDescendants = (taskId) => {
           const kids = childrenMap.get(taskId) || [];
@@ -8531,17 +8661,28 @@
             ? `<div class="mm-children-col" data-parent-id="${task.ID}">${kids.map(renderBranch).join('')}</div>`
             : '';
 
+          const assigneeBadge = (task.Assignee && this.isAssignedToOther(task))
+            ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:#0071e3;background:rgba(0,113,227,0.10);border-radius:99px;padding:2px 7px;white-space:nowrap;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(task.Assignee)}</span>`
+            : '';
+
           return `
             <div class="mm-branch">
               <div class="mm-node-wrap">
                 <div class="mm-node${isDone ? ' done-task' : ''}${isBlocked ? ' is-blocked' : ''}"
                      data-node-id="${task.ID}"
+                     draggable="true"
+                     ondragstart="app.onMmDragStart(event, '${task.ID}')"
+                     ondragover="app.onMmDragOver(event, '${task.ID}')"
+                     ondragleave="app.onMmDragLeave(event)"
+                     ondrop="app.onMmDrop(event, '${task.ID}')"
+                     ondragend="app.onMmDragEnd(event)"
                      onclick="app.openEditModal('${task.ID}')">
                   <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${statusColors[task.Status] || '#aaa'};flex-shrink:0;"></span>
                   <div class="mm-node-content">
                     <div class="mm-node-title">${escapeHtml(task.Title)}</div>
                     <div class="mm-node-badges">
                       <span class="due-badge ${countdown.className}" style="font-size:10px;">${countdown.text}</span>
+                      ${assigneeBadge}
                       ${depBadge}
                     </div>
                   </div>
@@ -8557,13 +8698,16 @@
 
         const topLevel = childrenMap.get('__root__') || [];
         const rootHtml = `
-          <div class="mm-root-node" data-node-id="__root__" style="border-color:${projColor}44;">
+          <div class="mm-root-node" data-node-id="__root__" style="border-color:${projColor}44;"
+               ondragover="app.onMmRootDragOver(event)"
+               ondragleave="app.onMmDragLeave(event)"
+               ondrop="app.onMmRootDrop(event)">
             <div class="mm-root-title">
               <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${projColor};flex-shrink:0;"></span>
               <span>${escapeHtml(proj ? proj.Name : 'Project')}</span>
             </div>
             <div class="mm-root-meta">
-              <span>${doneCount}/${allTasks.length} Done · ${pct}%</span>
+              <span>${doneCount}/${allTasks.length} Done · ${pct}%${proj && proj.DueDate ? ` · Due ${escapeHtml(proj.DueDate)}` : ''}</span>
               <button type="button" class="btn-sm btn-primary" style="height:26px;padding:0 10px;font-size:11px;"
                 onclick="app.openP2AddTask()">+ Task</button>
             </div>
@@ -8707,6 +8851,7 @@
           document.getElementById('p2ProjectId').value = proj.ID;
           document.getElementById('p2ProjectName').value = proj.Name;
           document.getElementById('p2ProjectDesc').value = proj.Description || '';
+          document.getElementById('p2ProjectDueDate').value = proj.DueDate || '';
           document.getElementById('p2ProjectColor').value = proj.Color || '#0071e3';
           if (archBtn) archBtn.style.display = 'inline-flex';
         } else {
@@ -8714,6 +8859,7 @@
           document.getElementById('p2ProjectId').value = '';
           document.getElementById('p2ProjectName').value = '';
           document.getElementById('p2ProjectDesc').value = '';
+          document.getElementById('p2ProjectDueDate').value = '';
           document.getElementById('p2ProjectColor').value = '#0071e3';
           if (archBtn) archBtn.style.display = 'none';
         }
@@ -8739,6 +8885,7 @@
           ID: id || undefined,
           Name: document.getElementById('p2ProjectName').value.trim(),
           Description: document.getElementById('p2ProjectDesc').value.trim(),
+          DueDate: document.getElementById('p2ProjectDueDate').value || '',
           Color: document.getElementById('p2ProjectColor').value,
           Status: 'Not started',
           IsArchived: false
@@ -8792,6 +8939,211 @@
           .saveProject({ ...proj, IsArchived: false });
       }
 
+      deleteP2Project(id) {
+        const proj = (this._p2Projects || []).find(p => p.ID === id);
+        if (!proj) return;
+        if (!confirm(`Permanently delete archived project "${proj.Name}"? Its tasks will remain in your task list.`)) return;
+        google.script.run
+          .withSuccessHandler(() => {
+            this._p2Projects = (this._p2Projects || []).filter(p => p.ID !== id);
+            (this.tasks || []).forEach(t => { if (t.ProjectId === id) t.ProjectId = null; });
+            if (this._currentP2ProjectId === id) this.closeP2Detail();
+            this.renderAll();
+            this.showToast('Project deleted');
+          })
+          .withFailureHandler(err => this.showToast('Error deleting project: ' + err.message, 'error'))
+          .deleteProject(id);
+      }
+
+      // ─── Mindmap Drag & Drop (Reorder / Reparent / Dependencies) ───
+      _closeMmDropMenu() {
+        const old = document.getElementById('mmDropMenu');
+        if (old) old.remove();
+      }
+
+      onMmDragStart(e, taskId) {
+        this._mmDraggedTaskId = taskId;
+        this._closeMmDropMenu();
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', taskId);
+        }
+        e.currentTarget.classList.add('mm-dragging');
+      }
+
+      onMmDragEnd(e) {
+        e.currentTarget.classList.remove('mm-dragging');
+        document.querySelectorAll('.mm-drag-over-top,.mm-drag-over-bottom,.mm-drag-over-center').forEach(el => {
+          el.classList.remove('mm-drag-over-top', 'mm-drag-over-bottom', 'mm-drag-over-center');
+        });
+      }
+
+      onMmDragLeave(e) {
+        e.currentTarget.classList.remove('mm-drag-over-top', 'mm-drag-over-bottom', 'mm-drag-over-center');
+      }
+
+      onMmDragOver(e, targetId) {
+        if (!this._mmDraggedTaskId || this._mmDraggedTaskId === targetId) return;
+        e.preventDefault();
+        const rect = e.currentTarget.getBoundingClientRect();
+        const relY = (e.clientY - rect.top) / rect.height;
+        e.currentTarget.classList.remove('mm-drag-over-top', 'mm-drag-over-bottom', 'mm-drag-over-center');
+        if (relY < 0.28) e.currentTarget.classList.add('mm-drag-over-top');
+        else if (relY > 0.72) e.currentTarget.classList.add('mm-drag-over-bottom');
+        else e.currentTarget.classList.add('mm-drag-over-center');
+      }
+
+      onMmRootDragOver(e) {
+        if (!this._mmDraggedTaskId) return;
+        e.preventDefault();
+        e.currentTarget.classList.add('mm-drag-over-center');
+      }
+
+      onMmRootDrop(e) {
+        e.preventDefault();
+        e.currentTarget.classList.remove('mm-drag-over-center');
+        const dragId = this._mmDraggedTaskId;
+        this._mmDraggedTaskId = null;
+        if (!dragId) return;
+        this._mmSetParent(dragId, null);
+      }
+
+      onMmDrop(e, targetId) {
+        e.preventDefault();
+        e.stopPropagation();
+        const el = e.currentTarget;
+        const rect = el.getBoundingClientRect();
+        const relY = (e.clientY - rect.top) / rect.height;
+        el.classList.remove('mm-drag-over-top', 'mm-drag-over-bottom', 'mm-drag-over-center');
+        const dragId = this._mmDraggedTaskId;
+        this._mmDraggedTaskId = null;
+        if (!dragId || dragId === targetId) return;
+
+        if (relY < 0.28) {
+          this._mmReorderRelative(dragId, targetId, 'before');
+        } else if (relY > 0.72) {
+          this._mmReorderRelative(dragId, targetId, 'after');
+        } else {
+          this._showMmDropMenu(e.clientX, e.clientY, dragId, targetId);
+        }
+      }
+
+      _isMmDescendant(potentialChildId, ancestorId) {
+        let cur = (this.tasks || []).find(t => t.ID === potentialChildId);
+        const seen = new Set();
+        while (cur && cur.ParentTaskId) {
+          if (cur.ParentTaskId === ancestorId) return true;
+          if (seen.has(cur.ParentTaskId)) break;
+          seen.add(cur.ParentTaskId);
+          cur = (this.tasks || []).find(t => t.ID === cur.ParentTaskId);
+        }
+        return false;
+      }
+
+      _mmReorderRelative(dragId, targetId, pos) {
+        const dragTask = (this.tasks || []).find(t => t.ID === dragId);
+        const targetTask = (this.tasks || []).find(t => t.ID === targetId);
+        if (!dragTask || !targetTask) return;
+        if (targetTask.ParentTaskId && this._isMmDescendant(targetTask.ParentTaskId, dragId)) {
+          this.showToast('Cannot move a parent task inside its own subtask', 'warning');
+          return;
+        }
+        const newParentId = targetTask.ParentTaskId || null;
+        dragTask.ParentTaskId = newParentId;
+
+        const siblings = (this.tasks || []).filter(t =>
+          t.ProjectId === dragTask.ProjectId && !t.IsArchived &&
+          (t.ParentTaskId || null) === newParentId && t.ID !== dragId
+        ).sort((a, b) => {
+          const sa = (a.SortOrder !== null && a.SortOrder !== undefined) ? a.SortOrder : Number.MAX_SAFE_INTEGER;
+          const sb = (b.SortOrder !== null && b.SortOrder !== undefined) ? b.SortOrder : Number.MAX_SAFE_INTEGER;
+          if (sa !== sb) return sa - sb;
+          return new Date(a.CreatedAt || 0).getTime() - new Date(b.CreatedAt || 0).getTime();
+        });
+
+        const tIdx = siblings.findIndex(t => t.ID === targetId);
+        const insertIdx = pos === 'before' ? tIdx : tIdx + 1;
+        siblings.splice(Math.max(0, insertIdx), 0, dragTask);
+
+        siblings.forEach((t, idx) => {
+          t.SortOrder = (idx + 1) * 10;
+          this.persistTaskUpdate(t);
+        });
+        if (this._currentP2ProjectId) this.renderP2TaskTree(this._currentP2ProjectId);
+        this.showToast('Task order updated');
+      }
+
+      _mmSetParent(dragId, newParentId) {
+        const dragTask = (this.tasks || []).find(t => t.ID === dragId);
+        if (!dragTask) return;
+        if (newParentId && (dragId === newParentId || this._isMmDescendant(newParentId, dragId))) {
+          this.showToast('Cannot nest a task inside itself or its subtask', 'warning');
+          return;
+        }
+        dragTask.ParentTaskId = newParentId || null;
+        this.persistTaskUpdate(dragTask);
+        if (this._currentP2ProjectId) this.renderP2TaskTree(this._currentP2ProjectId);
+        this.showToast(newParentId ? 'Moved under parent task' : 'Moved to top level');
+      }
+
+      _mmToggleDependency(dragId, depId) {
+        const dragTask = (this.tasks || []).find(t => t.ID === dragId);
+        const depTask = (this.tasks || []).find(t => t.ID === depId);
+        if (!dragTask || !depTask || dragId === depId) return;
+        const deps = Array.isArray(dragTask.DependsOn) ? [...dragTask.DependsOn] : [];
+        if (deps.includes(depId)) {
+          dragTask.DependsOn = deps.filter(id => id !== depId);
+          this.showToast(`Removed dependency on "${depTask.Title}"`);
+        } else {
+          deps.push(depId);
+          dragTask.DependsOn = deps;
+          this.showToast(`"${dragTask.Title}" now depends on "${depTask.Title}"`);
+        }
+        this.persistTaskUpdate(dragTask);
+        if (this._currentP2ProjectId) this.renderP2TaskTree(this._currentP2ProjectId);
+      }
+
+      _showMmDropMenu(x, y, dragId, targetId) {
+        this._closeMmDropMenu();
+        const targetTask = (this.tasks || []).find(t => t.ID === targetId);
+        const dragTask = (this.tasks || []).find(t => t.ID === dragId);
+        if (!targetTask || !dragTask) return;
+        const alreadyDep = Array.isArray(dragTask.DependsOn) && dragTask.DependsOn.includes(targetId);
+
+        const menu = document.createElement('div');
+        menu.id = 'mmDropMenu';
+        menu.className = 'mm-drop-menu';
+        menu.style.left = Math.min(x, window.innerWidth - 220) + 'px';
+        menu.style.top = Math.min(y, window.innerHeight - 140) + 'px';
+
+        const b1 = document.createElement('button');
+        b1.textContent = `Make subtask of "${targetTask.Title.slice(0, 22)}"`;
+        b1.onclick = () => { this._closeMmDropMenu(); this._mmSetParent(dragId, targetId); };
+
+        const b2 = document.createElement('button');
+        b2.textContent = alreadyDep
+          ? `Remove dependency on "${targetTask.Title.slice(0, 20)}"`
+          : `Depends on "${targetTask.Title.slice(0, 22)}"`;
+        b2.onclick = () => { this._closeMmDropMenu(); this._mmToggleDependency(dragId, targetId); };
+
+        const b3 = document.createElement('button');
+        b3.textContent = 'Cancel';
+        b3.style.color = 'var(--text-tertiary)';
+        b3.onclick = () => this._closeMmDropMenu();
+
+        menu.append(b1, b2, b3);
+        document.body.appendChild(menu);
+        setTimeout(() => {
+          const onDocClick = (ev) => {
+            if (!menu.contains(ev.target)) {
+              this._closeMmDropMenu();
+              document.removeEventListener('mousedown', onDocClick);
+            }
+          };
+          document.addEventListener('mousedown', onDocClick);
+        }, 0);
+      }
+
       // Populate task modal project/parent/depends fields
       _populateTaskModalProjectFields(task) {
         window._currentDepsSelection = task ? (task.DependsOn || []) : [];
@@ -8829,6 +9181,34 @@
 
         // Render deps chips
         this._renderDepsChips();
+
+        // Populate Assignee field & datalist suggestions
+        const assInput = document.getElementById('taskAssignee');
+        if (assInput) assInput.value = task ? (task.Assignee || '') : '';
+        const assList = document.getElementById('assigneeSuggestions');
+        if (assList) {
+          const names = [...new Set((this.tasks || []).map(t => (t.Assignee || '').trim()).filter(Boolean))].sort();
+          assList.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+        }
+        this.checkTaskProjectDeadlineWarning();
+      }
+
+      checkTaskProjectDeadlineWarning() {
+        const warnEl = document.getElementById('taskDueDateWarning');
+        if (!warnEl) return;
+        const projId = document.getElementById('taskProjectId')?.value || '';
+        const taskDue = document.getElementById('taskDueDate')?.value || '';
+        if (!projId || !taskDue) {
+          warnEl.style.display = 'none';
+          return;
+        }
+        const proj = (this._p2Projects || []).find(p => p.ID === projId);
+        if (proj && proj.DueDate && taskDue > proj.DueDate) {
+          warnEl.textContent = `⚠ Task due date (${taskDue}) exceeds project "${proj.Name}" deadline (${proj.DueDate})`;
+          warnEl.style.display = 'block';
+        } else {
+          warnEl.style.display = 'none';
+        }
       }
 
       _renderDepsChips() {
@@ -8852,23 +9232,23 @@
         if (!dd || !wrap) return;
         this.filterDepsOptions(document.getElementById('depsSearchInput')?.value || '');
         const rect = wrap.getBoundingClientRect();
-        dd.style.width = rect.width + 'px';
+        dd.style.width = Math.max(260, rect.width) + 'px';
         dd.style.left = rect.left + 'px';
         const spaceBelow = window.innerHeight - rect.bottom;
-        if (spaceBelow < 190 && rect.top > 190) {
+        if (spaceBelow < 230 && rect.top > 230) {
           dd.style.top = 'auto';
           dd.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
         } else {
           dd.style.bottom = 'auto';
           dd.style.top = (rect.bottom + 4) + 'px';
         }
-        dd.style.display = 'block';
+        dd.classList.add('open');
       }
 
       hideDepsDropdown() {
         setTimeout(() => {
           const dd = document.getElementById('depsDropdown');
-          if (dd) dd.style.display = 'none';
+          if (dd) dd.classList.remove('open');
         }, 200);
       }
 
@@ -8878,7 +9258,7 @@
         const psel = document.getElementById('taskProjectId');
         const projectId = psel ? psel.value : null;
         const currentId = document.getElementById('taskId').value;
-        const q = query.toLowerCase();
+        const q = (query || '').toLowerCase();
         const eligible = (this.tasks || []).filter(t =>
           !t.IsArchived &&
           t.ID !== currentId &&
@@ -8887,9 +9267,23 @@
           (!q || t.Title.toLowerCase().includes(q))
         ).slice(0, 20);
 
-        dd.innerHTML = eligible.map(t =>
-          `<div style="padding:8px 10px;cursor:pointer;font-size:12.5px;font-weight:500;color:var(--text-primary);border-radius:8px;transition:background 0.12s;" onmouseenter="this.style.background='var(--bg-subtle)'" onmouseleave="this.style.background='transparent'" onmousedown="event.preventDefault();app.addDep('${t.ID}')">${escapeHtml(t.Title)}</div>`
-        ).join('') || '<div style="padding:8px 10px;font-size:12px;color:var(--text-tertiary);">No tasks found</div>';
+        dd.innerHTML = '';
+        if (eligible.length === 0) {
+          dd.innerHTML = '<div style="padding:10px 14px; font-size:12px; color:var(--text-tertiary);">No tasks found</div>';
+          return;
+        }
+        eligible.forEach(t => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'task-link-option';
+          btn.innerHTML = `
+            <span class="tlo-label" style="background:${t.LabelColor || '#0071e3'};color:#fff;">${escapeHtml(t.Label || '')}</span>
+            <span class="tlo-title">${escapeHtml(t.Title)}</span>
+            <span style="font-size:10px;color:var(--text-tertiary);flex-shrink:0;">${t.Priority || ''}</span>
+          `;
+          btn.onmousedown = (e) => { e.preventDefault(); app.addDep(t.ID); };
+          dd.appendChild(btn);
+        });
       }
 
       addDep(taskId) {
@@ -8938,6 +9332,33 @@
           });
           this._renderDepsChips();
         }
+        this.checkTaskProjectDeadlineWarning();
+      }
+
+      isAssignedToOther(task) {
+        const a = (task.Assignee || '').trim();
+        if (!a) return false;
+        const low = a.toLowerCase();
+        const myEmail = (this.userEmail || '').trim().toLowerCase();
+        const authEmail = (typeof currentAuthEmail !== 'undefined' && currentAuthEmail) ? currentAuthEmail.trim().toLowerCase() : '';
+        if (low === 'me' || low === 'tôi' || (myEmail && low === myEmail) || (authEmail && low === authEmail)) return false;
+        return true;
+      }
+
+      toggleShowOthersTasks() {
+        this.showOthersTasks = !this.showOthersTasks;
+        this.renderAll();
+      }
+
+      clearFilters() {
+        this.filterLabel = '';
+        this.filterPriority = '';
+        this.filterProject = '';
+        this.filterAssignee = '';
+        this.searchQuery = '';
+        const s = document.getElementById('searchInput');
+        if (s) s.value = '';
+        this.renderAll();
       }
 
       getFilteredTasks() {
@@ -8946,28 +9367,98 @@
           const matchQuery = !this.searchQuery ||
             (t.Title && t.Title.toLowerCase().includes(this.searchQuery)) ||
             (t.Description && t.Description.toLowerCase().includes(this.searchQuery)) ||
-            (t.Label && t.Label.toLowerCase().includes(this.searchQuery));
+            (t.Label && t.Label.toLowerCase().includes(this.searchQuery)) ||
+            (t.Assignee && t.Assignee.toLowerCase().includes(this.searchQuery));
 
           const matchLabel = !this.filterLabel || t.Label === this.filterLabel;
           const matchPriority = !this.filterPriority || t.Priority === this.filterPriority;
+          const matchProject = !this.filterProject ||
+            (this.filterProject === '__none__' ? !t.ProjectId : t.ProjectId === this.filterProject);
+          const taskAssignee = (t.Assignee || '').trim();
+          const matchAssignee = !this.filterAssignee ||
+            (this.filterAssignee === '__me__' ? !this.isAssignedToOther(t) : taskAssignee === this.filterAssignee);
 
-          return matchQuery && matchLabel && matchPriority;
+          const matchVisibility = this.showOthersTasks || !!this.filterAssignee || !this.isAssignedToOther(t);
+
+          return matchQuery && matchLabel && matchPriority && matchProject && matchAssignee && matchVisibility;
         });
       }
 
       updateFilterDropdowns() {
-        const select = document.getElementById('filterLabel');
-        const currentVal = select.value;
-        const labels = [...new Set(this.getActiveTasks().map(t => t.Label).filter(Boolean))];
+        const active = this.getActiveTasks();
 
-        select.innerHTML = '<option value="">All Labels</option>';
-        labels.forEach(lbl => {
-          const opt = document.createElement('option');
-          opt.value = lbl;
-          opt.textContent = lbl;
-          if (lbl === currentVal) opt.selected = true;
-          select.appendChild(opt);
-        });
+        // 1. Labels
+        const select = document.getElementById('filterLabel');
+        if (select) {
+          const currentVal = this.filterLabel || select.value;
+          const labels = [...new Set(active.map(t => t.Label).filter(Boolean))];
+          select.innerHTML = '<option value="">All Labels</option>';
+          labels.forEach(lbl => {
+            const opt = document.createElement('option');
+            opt.value = lbl;
+            opt.textContent = lbl;
+            if (lbl === currentVal) opt.selected = true;
+            select.appendChild(opt);
+          });
+        }
+
+        // 2. Priority sync
+        const pSel = document.getElementById('filterPriority');
+        if (pSel) pSel.value = this.filterPriority || '';
+
+        // 3. Projects
+        const projSel = document.getElementById('filterProject');
+        if (projSel) {
+          const curProj = this.filterProject || projSel.value;
+          projSel.innerHTML = '<option value="">All Projects</option><option value="__none__">No Project</option>';
+          (this._p2Projects || []).filter(p => !p.IsArchived).forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.ID;
+            opt.textContent = p.Name;
+            if (p.ID === curProj) opt.selected = true;
+            projSel.appendChild(opt);
+          });
+          if (curProj === '__none__') projSel.value = '__none__';
+        }
+
+        // 4. Assignees
+        const assSel = document.getElementById('filterAssignee');
+        const othersCount = active.filter(t => this.isAssignedToOther(t)).length;
+        if (assSel) {
+          const curAss = this.filterAssignee || assSel.value;
+          const assignees = [...new Set(active.filter(t => this.isAssignedToOther(t)).map(t => t.Assignee.trim()))].sort();
+          assSel.innerHTML = '<option value="">All Assignees</option><option value="__me__">My Tasks Only</option>';
+          assignees.forEach(a => {
+            const opt = document.createElement('option');
+            opt.value = a;
+            opt.textContent = a;
+            if (a === curAss) opt.selected = true;
+            assSel.appendChild(opt);
+          });
+          if (curAss === '__me__') assSel.value = '__me__';
+        }
+
+        // 5. Toggle Others button
+        const toggleBtn = document.getElementById('btnToggleDelegated');
+        const toggleTxt = document.getElementById('toggleDelegatedText');
+        const toggleIcon = document.getElementById('toggleDelegatedIcon');
+        if (toggleBtn && toggleTxt) {
+          toggleTxt.textContent = this.showOthersTasks ? `Hide Others (${othersCount})` : `Others (${othersCount})`;
+          if (toggleIcon) {
+            toggleIcon.innerHTML = this.showOthersTasks
+              ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>'
+              : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+          }
+          toggleBtn.classList.toggle('btn-primary', this.showOthersTasks);
+          toggleBtn.classList.toggle('btn-secondary', !this.showOthersTasks);
+        }
+
+        // 6. Clear Filters button
+        const clearBtn = document.getElementById('btnClearFilters');
+        if (clearBtn) {
+          const hasAny = !!(this.filterLabel || this.filterPriority || this.filterProject || this.filterAssignee || this.searchQuery);
+          clearBtn.style.display = hasAny ? 'inline-flex' : 'none';
+        }
       }
 
       /**
@@ -9279,7 +9770,7 @@
         }
 
         // Sort so Done tasks go to the end of the list, with Due Date asc secondary sort
-        const sortedList = [...filtered].sort((a, b) => {
+        const sortTasks = (arr) => [...arr].sort((a, b) => {
           const isADone = a.Status === 'Done';
           const isBDone = b.Status === 'Done';
           if (isADone && !isBDone) return 1;
@@ -9291,7 +9782,7 @@
           return a.DueDate.localeCompare(b.DueDate);
         });
 
-        sortedList.forEach(t => {
+        const appendTaskRow = (t) => {
           const countdown = this.getDueCountdown(t.DueDate, t.Status);
           const descText = t.Description ? getDescPlainText(t.Description).trim() : '';
           const imgCount = (t.Images && Array.isArray(t.Images)) ? t.Images.length : 0;
@@ -9299,7 +9790,10 @@
           tr.onclick = () => this.openEditModal(t.ID);
           tr.innerHTML = `
             <td>
-              <div style="font-weight: 600; text-decoration: ${t.Status === 'Done' ? 'line-through' : 'none'};">${escapeHtml(t.Title)}</div>
+              <div style="font-weight: 600; text-decoration: ${t.Status === 'Done' ? 'line-through' : 'none'};">
+                ${escapeHtml(t.Title)}
+                ${t.Assignee && this.isAssignedToOther(t) ? `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,113,227,0.10);color:#0071e3;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(t.Assignee)}</span>` : ''}
+              </div>
               ${(descText || imgCount > 0) ? `
                 <div style="font-size: 11px; color: var(--text-secondary); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                   ${descText ? `<span style="max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(descText)}</span>` : ''}
@@ -9322,7 +9816,33 @@
             </td>
           `;
           tbody.appendChild(tr);
-        });
+        };
+
+        const myTasks = filtered.filter(t => !this.isAssignedToOther(t));
+        const othersTasks = filtered.filter(t => this.isAssignedToOther(t));
+
+        if (othersTasks.length > 0) {
+          if (myTasks.length > 0) {
+            const h = document.createElement('tr');
+            h.innerHTML = `<td colspan="6" style="background:var(--bg-subtle);font-size:11.5px;font-weight:700;color:var(--text-secondary);padding:8px 14px;">My Tasks (${myTasks.length})</td>`;
+            tbody.appendChild(h);
+            sortTasks(myTasks).forEach(appendTaskRow);
+          }
+          const groups = {};
+          othersTasks.forEach(t => {
+            const key = t.Assignee.trim();
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(t);
+          });
+          Object.keys(groups).sort().forEach(person => {
+            const h = document.createElement('tr');
+            h.innerHTML = `<td colspan="6" style="background:rgba(0,113,227,0.06);font-size:11.5px;font-weight:700;color:#0071e3;padding:8px 14px;"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(person)} (${groups[person].length})</span></td>`;
+            tbody.appendChild(h);
+            sortTasks(groups[person]).forEach(appendTaskRow);
+          });
+        } else {
+          sortTasks(filtered).forEach(appendTaskRow);
+        }
       }
 
       /**
@@ -9370,6 +9890,7 @@
             if (!proj) return '';
             return `<div class="task-project-dot" onclick="event.stopPropagation();app.switchView('p2projects');app.openP2Detail('${proj.ID}')" title="Open project"><span class="dot" style="background:${proj.Color};"></span><span>${escapeHtml(proj.Name)}</span></div>`;
           })()}
+          ${task.Assignee && this.isAssignedToOther(task) ? `<div style="display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:#0071e3;background:rgba(0,113,227,0.10);border-radius:99px;padding:2px 8px;margin-top:4px;width:fit-content;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escapeHtml(task.Assignee)}</div>` : ''}
           ${descHtml}
           <div class="card-bottom-info">
             <span class="due-badge ${countdown.className}">${countdown.text}</span>
@@ -10720,8 +11241,10 @@
       }
 
       applyFilters() {
-        this.filterLabel = document.getElementById('filterLabel').value;
-        this.filterPriority = document.getElementById('filterPriority').value;
+        this.filterLabel = document.getElementById('filterLabel')?.value || '';
+        this.filterPriority = document.getElementById('filterPriority')?.value || '';
+        this.filterProject = document.getElementById('filterProject')?.value || '';
+        this.filterAssignee = document.getElementById('filterAssignee')?.value || '';
         this.renderAll();
       }
 
@@ -10959,7 +11482,9 @@
           RecurringLastCreated: existing ? (existing.RecurringLastCreated || '') : '',
           ProjectId: (document.getElementById('taskProjectId')?.value) || (existing ? existing.ProjectId : null) || null,
           ParentTaskId: (document.getElementById('taskParentId')?.value) || null,
-          DependsOn: (window._currentDepsSelection || (existing ? existing.DependsOn : null)) || []
+          DependsOn: (window._currentDepsSelection || (existing ? existing.DependsOn : null)) || [],
+          Assignee: (document.getElementById('taskAssignee')?.value || '').trim(),
+          SortOrder: existing ? (existing.SortOrder ?? null) : null
         };
       }
 
@@ -12134,9 +12659,15 @@
             <label class="form-label">Description</label>
             <textarea id="p2ProjectDesc" class="form-input" rows="3" placeholder="What is this project about?" style="resize:vertical;font-family:inherit;"></textarea>
           </div>
-          <div class="form-group">
-            <label class="form-label">Project Color</label>
-            <input type="color" id="p2ProjectColor" value="#0071e3" style="width:48px;height:36px;border-radius:8px;border:1px solid var(--border-subtle);cursor:pointer;padding:2px;">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Deadline</label>
+              <input type="date" id="p2ProjectDueDate" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Project Color</label>
+              <input type="color" id="p2ProjectColor" value="#0071e3" style="width:48px;height:36px;border-radius:8px;border:1px solid var(--border-subtle);cursor:pointer;padding:2px;">
+            </div>
           </div>
         </div>
         <div class="modal-footer">

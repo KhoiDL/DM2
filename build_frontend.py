@@ -61,7 +61,7 @@ if MOBILE_CSS_MARKER not in html:
   }
   .main-container {
     padding: 12px max(12px, env(safe-area-inset-right))
-             max(24px, env(safe-area-inset-bottom))
+             calc(86px + env(safe-area-inset-bottom))
              max(12px, env(safe-area-inset-left));
   }
   .brand-title  { font-size: 17px; }
@@ -138,16 +138,108 @@ if MOBILE_CSS_MARKER not in html:
   .notes-title { font-size: 22px !important; padding: 14px 16px 4px !important; }
   .notes-body  { padding: 8px 16px 36px !important; font-size: 15px !important; }
 
-  /* ── 6. Modals: iOS bottom-sheet ── */
+  /* ── 6. Modals: iOS bottom-sheet (iPhone 17 402x874 optimized) ── */
   .modal-overlay { align-items: flex-end !important; padding: 0 !important; }
   .modal-sheet, .modal-sheet-wide {
-    max-width: 100% !important; width: 100% !important; max-height: 90vh !important;
-    border-radius: 22px 22px 0 0 !important;
+    max-width: 100% !important; width: 100% !important;
+    max-height: 92dvh !important; max-height: 92vh !important;
+    border-radius: 24px 24px 0 0 !important;
+    overflow: hidden !important;
   }
-  .modal-header { padding: 16px 20px !important; }
-  .modal-body   { padding: 16px 18px !important; max-height: calc(90vh - 130px) !important; }
-  .modal-footer { padding: 12px 18px max(16px, env(safe-area-inset-bottom)) !important; }
-  .form-row     { grid-template-columns: 1fr !important; }
+  .modal-header { padding: 14px 18px !important; gap: 8px !important; }
+  .modal-title  { font-size: 17px !important; }
+  .modal-body   {
+    padding: 14px 16px 20px !important;
+    max-height: calc(92dvh - 134px) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .modal-footer {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom)) !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .modal-footer > div {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    gap: 8px !important;
+  }
+  .modal-footer > div button { flex: 1 !important; justify-content: center !important; }
+  .form-row     { grid-template-columns: 1fr !important; gap: 12px !important; }
+  .form-input, .form-select, .form-textarea {
+    width: 100% !important; max-width: 100% !important;
+    box-sizing: border-box !important; min-height: 44px !important;
+  }
+  .rte-toolbar { flex-wrap: wrap !important; gap: 4px !important; padding: 6px 8px !important; }
+  .rte-btn { min-width: 34px !important; min-height: 34px !important; }
+  .rte-editor { min-height: 110px !important; font-size: 16px !important; }
+  .dep-chips-wrap { min-height: 44px !important; padding: 6px 10px !important; }
+  #depsSearchInput { font-size: 16px !important; min-height: 30px !important; }
+
+  /* ── 7. All Tasks View: Compact 2-side row on iPhone ── */
+  #view-list .list-wrapper { border-radius: 16px !important; overflow: hidden !important; }
+  #view-list .table-responsive { overflow-x: visible !important; }
+  #view-list .apple-table,
+  #view-list .apple-table tbody { display: block !important; width: 100% !important; }
+  #view-list .apple-table thead { display: none !important; }
+  #view-list .apple-table tr {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 12px 14px !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #view-list .apple-table td {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    border: none !important;
+    width: auto !important;
+    flex-shrink: 0 !important;
+  }
+  #view-list .apple-table td:first-child {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+    padding-right: 4px !important;
+  }
+  /* Hide description/images line and Status & Due Date columns on mobile */
+  #view-list .apple-table td:first-child > div:nth-child(2),
+  #view-list .apple-table td:nth-child(4),
+  #view-list .apple-table td:nth-child(5) {
+    display: none !important;
+  }
+  #view-list .apple-table td:nth-child(2) { margin-left: auto !important; }
+  #view-list .apple-table td:nth-child(2) .label-tag {
+    max-width: 76px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+  }
+  #view-list .apple-table td:nth-child(3) .priority-badge-sm {
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+  }
+  #view-list .apple-table td:nth-child(6) .due-badge {
+    font-size: 10px !important;
+    padding: 2px 7px !important;
+    white-space: nowrap !important;
+  }
+  #view-list .apple-table td[colspan="6"] {
+    display: block !important;
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+  }
 
   /* ── Prevent iOS auto-zoom on inputs ── */
   .form-input, .form-textarea, .form-select,
@@ -157,8 +249,8 @@ if MOBILE_CSS_MARKER not in html:
   .btn-primary, .btn-secondary, .btn-danger, .btn-restore,
   .modal-close-btn, .cycle-btn, .dow-btn { min-height: 44px !important; }
 
-  /* ── Toast notifications ── */
-  .toast-container { bottom: max(16px, env(safe-area-inset-bottom)) !important; left: 14px !important; right: 14px !important; }
+  /* ── Toast notifications (above mobile bottom nav) ── */
+  .toast-container { bottom: calc(74px + env(safe-area-inset-bottom)) !important; left: 14px !important; right: 14px !important; }
 
   /* ── Archived items ── */
   .archived-item { flex-direction: column !important; gap: 10px !important; }
